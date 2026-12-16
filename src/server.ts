@@ -7,6 +7,7 @@ import express from 'express';
 import MarkdownIt from 'markdown-it';
 import { WebSocketServer, WebSocket } from 'ws';
 import { renderDirectoryMarkdownPage, renderHtmlPage, renderMarkdownPage } from './template';
+import type { TocOptions } from './template';
 import { scanDirectory, TreeNode, ScanOptions } from './tree';
 
 const LOOPBACK_ADDRESSES = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
@@ -20,6 +21,8 @@ export interface MarkdownLiveServerOptions {
   rootPath: string;
   entryPath: string;
   siteMenu?: ScanOptions;
+  /** Document outline (table of contents) options for Markdown previews. */
+  toc?: TocOptions;
   /** Absolute path to the bundled in-browser editor script (out/editor.js). */
   editorScriptPath?: string;
 }
@@ -46,6 +49,7 @@ export class MarkdownLiveServer {
   private webSocketServer?: WebSocketServer;
   private siteTree: TreeNode[] = [];
   private readonly siteMenuOptions?: ScanOptions;
+  private readonly tocOptions?: TocOptions;
   private readonly editorScriptPath: string;
 
   constructor(options: MarkdownLiveServerOptions) {
@@ -54,6 +58,7 @@ export class MarkdownLiveServer {
     this.rootRealPath = fs.realpathSync(options.rootPath);
     this.entryPath = options.entryPath;
     this.siteMenuOptions = options.siteMenu;
+    this.tocOptions = options.toc;
     this.editorScriptPath = options.editorScriptPath ?? path.join(__dirname, 'editor.js');
   }
 
@@ -135,7 +140,8 @@ export class MarkdownLiveServer {
         response.send(renderDirectoryMarkdownPage(
           request.path,
           fs.readdirSync(filePath, { withFileTypes: true }),
-          this.siteMenuOptions ? this.siteTree : undefined
+          this.siteMenuOptions ? this.siteTree : undefined,
+          this.tocOptions
         ));
         return;
       }
@@ -145,7 +151,8 @@ export class MarkdownLiveServer {
           this.renderMarkdownFile(filePath),
           path.basename(filePath),
           this.siteMenuOptions ? this.siteTree : undefined,
-          true
+          true,
+          this.tocOptions
         ));
         return;
       }

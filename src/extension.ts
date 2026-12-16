@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { MarkdownLiveServer } from './server';
+import type { TocOptions } from './template';
 import type { ScanOptions } from './tree';
 
 type ServerState = 'stopped' | 'starting' | 'started' | 'stopping';
@@ -88,7 +89,7 @@ async function startServer(resource?: vscode.Uri): Promise<void> {
 
   liveRootPath = rootPath;
   const siteMenuOptions = getSiteMenuOptions();
-  liveServer = new MarkdownLiveServer({ rootPath, entryPath, siteMenu: siteMenuOptions, port: getPreferredPort() });
+  liveServer = new MarkdownLiveServer({ rootPath, entryPath, siteMenu: siteMenuOptions, toc: getTocOptions(), port: getPreferredPort() });
   serverState = 'starting';
   updateStatusBar();
 
@@ -186,6 +187,14 @@ function getSiteMenuOptions(): ScanOptions | undefined {
     include: Array.isArray(include) ? include.filter((item): item is string => typeof item === 'string') : ['*'],
     exclude: Array.isArray(exclude) ? exclude.filter((item): item is string => typeof item === 'string') : ['.*', 'node_modules'],
   };
+}
+
+function getTocOptions(): TocOptions {
+  const config = vscode.workspace.getConfiguration('mdLiveServer.toc');
+  const enabled = config.get<boolean>('enabled', true);
+  const levels = config.get<number>('levels', 6);
+  const clamped = Number.isFinite(levels) ? Math.min(6, Math.max(1, Math.floor(levels))) : 6;
+  return { enabled: enabled !== false, levels: clamped };
 }
 
 function debouncedRebuildTree() {

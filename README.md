@@ -28,6 +28,7 @@ Start a local server from VS Code and preview your Markdown in the browser. The 
 - **🎨 7 themes × light/dark** — Aurora, Forest, Ghibli, Midnight, Modern, Ocean, Sunset.
 - **📝 In‑browser editing** — edit Markdown in a CodeMirror editor with live preview; saving writes back to disk (local only).
 - **🗂️ Project sidebar** — auto‑scans your workspace for Markdown/HTML with search, folder/file icons, and active‑file highlighting.
+- **📑 Document outline** — an “On this page” table of contents built from the headings, with click‑to‑jump and scroll‑spy highlighting.
 - **🖨️ Print** — one click to print just the document.
 - **📡 LAN sharing** — the preview is reachable from other devices on your network (read‑only).
 - **🔌 Configurable port** — defaults to `4400` with automatic fallback to the next free port.
@@ -85,6 +86,8 @@ flowchart LR
 | `mdLiveServer.siteMenu.enabled` | `true` | Show the project sidebar. |
 | `mdLiveServer.siteMenu.include` | `["*"]` | Glob patterns for files to include in the sidebar. |
 | `mdLiveServer.siteMenu.exclude` | `[".*", "node_modules"]` | Glob patterns to exclude from the sidebar. |
+| `mdLiveServer.toc.enabled` | `true` | Show the document outline (table of contents) panel in Markdown previews. |
+| `mdLiveServer.toc.levels` | `6` | Maximum heading level included in the table of contents. |
 
 ## ⌨️ Commands
 
@@ -96,7 +99,7 @@ flowchart LR
 
 ## 📦 Notes
 
-- Markdown files and directory index pages render with the sidebar and live reload.
+- Markdown files and directory index pages render with the sidebar, the document outline, and live reload.
 - Static assets (images, CSS, JS, HTML) are served from your workspace root.
 - The server binds to your LAN so other devices can view previews; **editing and saving are restricted to `localhost`**.
 
