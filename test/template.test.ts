@@ -88,6 +88,39 @@ describe('renderMarkdownPage', () => {
     expect(html).toContain('openMermaidModal');
     expect(html).toContain('mermaid-fullscreen-btn');
   });
+
+  it('includes the document outline panel by default', () => {
+    const html = renderMarkdownPage('# Hello', 'Test');
+    expect(html).toContain('id="doc-toc"');
+    expect(html).toContain('id="toc-toggle"');
+    expect(html).toContain('__MDLS_TOC_REBUILD__');
+    expect(html).toContain('On this page');
+    expect(html).toContain('const LEVELS = 6');
+  });
+
+  it('omits the outline panel when toc is disabled', () => {
+    const html = renderMarkdownPage('# Hello', 'Test', undefined, false, { enabled: false, levels: 6 });
+    expect(html).not.toContain('id="doc-toc"');
+    expect(html).not.toContain('id="toc-toggle"');
+    expect(html).not.toContain('__MDLS_TOC_REBUILD__');
+  });
+
+  it('injects the configured heading levels and clamps invalid values', () => {
+    expect(renderMarkdownPage('# Hi', 'a.md', undefined, false, { enabled: true, levels: 3 })).toContain('const LEVELS = 3');
+    expect(renderMarkdownPage('# Hi', 'a.md', undefined, false, { enabled: true, levels: 9 })).toContain('const LEVELS = 6');
+    expect(renderMarkdownPage('# Hi', 'a.md', undefined, false, { enabled: true, levels: 0 })).toContain('const LEVELS = 1');
+  });
+
+  it('rebuilds the outline after live markdown updates', () => {
+    const html = renderMarkdownPage('# Hi', 'a.md');
+    expect(html).toContain('window.__MDLS_TOC_REBUILD__?.()');
+  });
+
+  it('embeds the brand favicon for browser tabs', () => {
+    const html = renderMarkdownPage('# Hi', 'a.md');
+    expect(html).toContain('<link rel="icon" type="image/svg+xml"');
+    expect(html).toContain(encodeURIComponent('viewBox="0 0 128 128"').slice(0, 20));
+  });
 });
 
 describe('renderHtmlPage', () => {
@@ -107,5 +140,16 @@ describe('renderHtmlPage', () => {
     const html = renderHtmlPage('<html><body><h1>Test</h1></body></html>');
     expect(html).not.toContain('ws://127.0.0.1');
     expect(html).toContain('location.host');
+  });
+
+  it('injects the favicon into pages without their own icon', () => {
+    const html = renderHtmlPage('<!doctype html><html><head><title>t</title></head><body>x</body></html>');
+    expect(html).toContain('<link rel="icon" type="image/svg+xml"');
+  });
+
+  it('keeps a page-owned favicon untouched', () => {
+    const html = renderHtmlPage('<html><head><link rel="icon" href="custom.ico"></head><body>x</body></html>');
+    expect(html).toContain('custom.ico');
+    expect(html).not.toContain('image/svg+xml');
   });
 });

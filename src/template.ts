@@ -10,20 +10,36 @@ import {
   DEFAULT_CODE_THEME,
 } from './themes';
 
+export interface TocOptions {
+  enabled: boolean;
+  /** Maximum heading level included in the outline (1–6). */
+  levels: number;
+}
+
+// Brand artwork (also the extension icon), embedded as an inline SVG favicon so
+// browser tabs show it without needing a server-side route.
+const LOGO_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="24" fill="#0d1117"/><path d="M24 88V40h14l14 22 14-22h14v48H66V62L54 80h-4L38 62v26H24z" fill="#ffffff"/><path d="M82 88V40h14v36h20v12H82z" fill="#58a6ff"/></svg>';
+const FAVICON_LINK = `<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,${encodeURIComponent(LOGO_SVG)}">`;
+
 export function renderMarkdownPage(
   content: string,
   title: string,
   siteTree?: TreeNode[],
-  editable: boolean = false
+  editable: boolean = false,
+  toc?: TocOptions
 ): string {
   const hasSidebar = siteTree !== undefined && siteTree.length > 0;
+  const hasToc = toc?.enabled !== false;
+  const rawLevels = Number.isFinite(toc?.levels) ? Math.floor(toc!.levels) : 6;
+  const tocLevels = Math.max(1, Math.min(6, rawLevels));
 
   const ICON_MENU = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1 3.75A.75.75 0 0 1 1.75 3h12.5a.75.75 0 0 1 0 1.5H1.75A.75.75 0 0 1 1 3.75Zm0 4A.75.75 0 0 1 1.75 7h12.5a.75.75 0 0 1 0 1.5H1.75A.75.75 0 0 1 1 7.75ZM1.75 11h12.5a.75.75 0 0 1 0 1.5H1.75a.75.75 0 0 1 0-1.5Z"/></svg>';
   const ICON_FILE = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M2 1.75C2 .784 2.784 0 3.75 0h5.586c.464 0 .909.184 1.237.513l2.914 2.914c.329.328.513.773.513 1.237V14.25A1.75 1.75 0 0 1 12.25 16h-8.5A1.75 1.75 0 0 1 2 14.25Zm1.75-.25a.25.25 0 0 0-.25.25v12.5c0 .138.112.25.25.25h8.5a.25.25 0 0 0 .25-.25V6H9.75A1.75 1.75 0 0 1 8 4.25V1.5Zm5.75.56v2.19c0 .138.112.25.25.25h2.19Z"/></svg>';
   const ICON_PRINT = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 1.75C5 .784 5.784 0 6.75 0h2.5C10.216 0 11 .784 11 1.75V3h1.25A1.75 1.75 0 0 1 14 4.75v4.5A1.75 1.75 0 0 1 12.25 11H11v3.25a.75.75 0 0 1-.75.75h-4.5a.75.75 0 0 1-.75-.75V11H3.75A1.75 1.75 0 0 1 2 9.25v-4.5A1.75 1.75 0 0 1 3.75 3H5Zm1.5 1.25h3V1.75a.25.25 0 0 0-.25-.25h-2.5a.25.25 0 0 0-.25.25Zm0 8.5v2.25h3V11.5Zm-1.5-1.5h6V4.75a.25.25 0 0 0-.25-.25H3.75a.25.25 0 0 0-.25.25v4.5c0 .138.112.25.25.25Z"/></svg>';
   const ICON_EDIT = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M11.013 1.427a1.75 1.75 0 0 1 2.474 0l1.086 1.086a1.75 1.75 0 0 1 0 2.474l-8.61 8.61c-.21.21-.47.364-.756.445l-3.251.93a.75.75 0 0 1-.927-.928l.929-3.25c.081-.286.235-.547.445-.758l8.61-8.61Zm.176 4.823L9.75 4.81l-6.286 6.287a.253.253 0 0 0-.064.108l-.558 1.953 1.953-.558a.253.253 0 0 0 .108-.064Zm1.238-3.763a.25.25 0 0 0-.354 0L10.811 3.75l1.439 1.44 1.263-1.263a.25.25 0 0 0 0-.354Z"/></svg>';
-  const ICON_LOGO = '<svg viewBox="0 0 128 128" aria-hidden="true"><rect width="128" height="128" rx="24" fill="#0d1117"/><path d="M24 88V40h14l14 22 14-22h14v48H66V62L54 80h-4L38 62v26H24z" fill="#ffffff"/><path d="M82 88V40h14v36h20v12H82z" fill="#58a6ff"/></svg>';
+  const ICON_LOGO = LOGO_SVG.replace('<svg ', '<svg aria-hidden="true" ');
   const ICON_FOLDER = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1.75 1A1.75 1.75 0 0 0 0 2.75v10.5C0 14.216.784 15 1.75 15h12.5A1.75 1.75 0 0 0 16 13.25v-8.5A1.75 1.75 0 0 0 14.25 3H7.5a.25.25 0 0 1-.2-.1l-.9-1.2c-.33-.44-.85-.7-1.4-.7H1.75Z"/></svg>';
+  const ICON_TOC = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M2.5 2.75a.75.75 0 0 1 0 1.5h11a.75.75 0 0 1 0-1.5Zm0 4a.75.75 0 0 1 0 1.5h7.5a.75.75 0 0 1 0-1.5Zm0 4a.75.75 0 0 1 0 1.5h5.5a.75.75 0 0 1 0-1.5Z"/></svg>';
 
   const contentOptions = CONTENT_THEMES
     .map((t) => `<option value="${escapeAttribute(t.id)}">${escapeHtml(t.label)}</option>`)
@@ -63,6 +79,18 @@ export function renderMarkdownPage(
     .mode-icon { font-size: 1rem; line-height: 1; }
 
     #content { margin: 0 auto; padding: 2rem; max-width: 980px; }
+
+    html { scroll-padding-top: 3.5rem; }
+    #doc-toc { position: fixed; top: 0; right: 0; width: 280px; height: 100vh; overflow-y: auto; background: var(--sidebar-bg); border-left: 1px solid var(--border); padding: 3.4rem 0.75rem 1.25rem; z-index: 30; box-sizing: border-box; transform: translateX(100%); transition: transform 0.2s; }
+    body.toc-open #doc-toc { transform: translateX(0); }
+    body.toc-open { padding-right: 280px; }
+    .toc-title { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; color: var(--muted); padding: 0 0.45rem 0.45rem; }
+    #doc-toc ul { list-style: none; margin: 0; padding: 0; }
+    #doc-toc li { margin: 0; }
+    #doc-toc a { display: block; padding: 0.22rem 0.45rem; border-left: 2px solid transparent; border-radius: 0 4px 4px 0; color: var(--muted); text-decoration: none; font-size: 0.82rem; line-height: 1.45; overflow-wrap: anywhere; }
+    #doc-toc a:hover { color: var(--link); background: var(--code-bg); }
+    #doc-toc a.active { color: var(--accent); border-left-color: var(--accent); background: var(--code-bg); font-weight: 600; }
+    @media (max-width: 1199px) { body.toc-open { padding-right: 0; } }
 
     #site-menu { position: fixed; top: 0; left: 0; width: 260px; height: 100vh; border-right: 1px solid var(--border); background: var(--sidebar-bg); z-index: 100; box-sizing: border-box; transition: transform 0.2s; display: flex; flex-direction: column; padding: 1rem; }
     #site-menu.collapsed { transform: translateX(-260px); }
@@ -113,7 +141,8 @@ export function renderMarkdownPage(
       html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; color-adjust: exact; }
       body { background: var(--bg) !important; color: var(--fg) !important; }
       body.has-sidebar { padding-left: 0 !important; }
-      #site-menu, #app-header, #md-editor { display: none !important; }
+      body.toc-open { padding-right: 0 !important; }
+      #site-menu, #app-header, #md-editor, #doc-toc, #toc-toggle { display: none !important; }
       #content { max-width: none; padding: 0; }
       pre, code, blockquote, table, th, td, .hljs, .hljs * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       /* Keep blocks from being split across pages */
@@ -169,6 +198,7 @@ export function renderMarkdownPage(
       ${hasSidebar ? `<button id="site-menu-toggle" class="icon-btn" type="button" aria-label="Toggle menu">${ICON_MENU}</button>` : ''}
       <span class="header-path">${ICON_FILE}<span id="header-path-text"></span></span>
       <span class="header-spacer"></span>
+      ${hasToc ? `<button id="toc-toggle" class="icon-btn" type="button" title="Table of contents" aria-label="Table of contents" aria-expanded="false" hidden>${ICON_TOC}</button>` : ''}
       <button id="print-btn" class="icon-btn" type="button" title="Print" aria-label="Print">${ICON_PRINT}</button>
       ${editable ? `<button id="edit-btn" class="icon-btn" type="button" title="Edit" aria-label="Edit">${ICON_EDIT}</button>` : ''}
       <button class="icon-btn mode-toggle-btn" data-mode-toggle type="button" title="Toggle light/dark" aria-label="Toggle light/dark"><span class="mode-icon"></span></button>
@@ -335,6 +365,133 @@ export function renderMarkdownPage(
     </script>
   ` : '';
 
+  const tocScript = hasToc ? `
+    <script>
+    (function() {
+      const LEVELS = ${tocLevels};
+      const STATE_KEY = 'md-live-server-toc-open';
+      const OFFSET = 96;
+      const nav = document.getElementById('doc-toc');
+      const listEl = document.getElementById('doc-toc-list');
+      const toggleBtn = document.getElementById('toc-toggle');
+      if (!nav || !listEl || !toggleBtn) return;
+      let spyHeadings = [];
+      const links = new Map();
+      let activeId = null;
+      let ticking = false;
+
+      function slugify(text) {
+        const s = text.toLowerCase().trim()
+          .replace(/[^\\p{L}\\p{N}\\s-]/gu, '')
+          .replace(/\\s+/g, '-');
+        return s || 'section';
+      }
+      function collect() {
+        const hs = [];
+        document.querySelectorAll('#content h1, #content h2, #content h3, #content h4, #content h5, #content h6').forEach((h) => {
+          const level = Number(h.tagName.slice(1));
+          if (level > LEVELS) return;
+          if (!(h.textContent || '').trim() && !h.id) return;
+          hs.push(h);
+        });
+        return hs;
+      }
+      function ensureId(h, used) {
+        if (h.id && !used.has(h.id)) { used.add(h.id); return h.id; }
+        const base = slugify(h.textContent || '');
+        let id = base, n = 0;
+        while (used.has(id)) { id = base + '-' + (++n); }
+        h.id = id; used.add(id); return id;
+      }
+      function build() {
+        const hs = collect();
+        toggleBtn.hidden = hs.length === 0;
+        nav.hidden = hs.length === 0;
+        links.clear();
+        spyHeadings = hs;
+        activeId = null;
+        if (!hs.length) { setOpen(false, false); return; }
+        const used = new Set();
+        let minLevel = 6;
+        const items = hs.map((h) => {
+          const id = ensureId(h, used);
+          const level = Number(h.tagName.slice(1));
+          if (level < minLevel) minLevel = level;
+          return { h: h, id: id, level: level, text: (h.textContent || '').trim() };
+        });
+        listEl.innerHTML = '';
+        const ul = document.createElement('ul');
+        items.forEach((it) => {
+          const li = document.createElement('li');
+          const a = document.createElement('a');
+          a.href = '#' + it.id;
+          a.textContent = it.text || it.id;
+          a.style.paddingLeft = (0.45 + (it.level - minLevel) * 0.8) + 'rem';
+          a.addEventListener('click', (e) => {
+            e.preventDefault();
+            it.h.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            history.replaceState(null, '', '#' + it.id);
+            setActive(it.id);
+          });
+          li.appendChild(a);
+          ul.appendChild(li);
+          links.set(it.id, a);
+        });
+        listEl.appendChild(ul);
+        if (location.hash.length > 1) {
+          let hashId = location.hash.slice(1);
+          try { hashId = decodeURIComponent(hashId); } catch (e) {}
+          const target = document.getElementById(hashId);
+          if (target) requestAnimationFrame(() => target.scrollIntoView({ block: 'start' }));
+        }
+        updateActive();
+      }
+      function setActive(id) {
+        if (!links.has(id)) return;
+        activeId = id;
+        links.forEach((a, key) => a.classList.toggle('active', key === id));
+        const a = links.get(id);
+        const ar = a.getBoundingClientRect(), nr = nav.getBoundingClientRect();
+        if (ar.top < nr.top + 48 || ar.bottom > nr.bottom - 12) {
+          nav.scrollTop += ar.top - nr.top - nav.clientHeight / 2;
+        }
+      }
+      function updateActive() {
+        if (!spyHeadings.length || !document.body.classList.contains('toc-open')) return;
+        let id = spyHeadings[0].id;
+        for (const h of spyHeadings) {
+          if (h.getBoundingClientRect().top <= OFFSET) id = h.id; else break;
+        }
+        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+          id = spyHeadings[spyHeadings.length - 1].id;
+        }
+        if (id !== activeId) setActive(id);
+      }
+      function setOpen(open, persist) {
+        document.body.classList.toggle('toc-open', open);
+        toggleBtn.setAttribute('aria-expanded', String(open));
+        if (persist) localStorage.setItem(STATE_KEY, String(open));
+      }
+      function onScroll() {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(() => { ticking = false; updateActive(); });
+      }
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', onScroll);
+      toggleBtn.addEventListener('click', () => {
+        setOpen(!document.body.classList.contains('toc-open'), true);
+        updateActive();
+      });
+      const saved = localStorage.getItem(STATE_KEY);
+      setOpen(saved === 'true' || (saved === null && window.innerWidth >= 1200), false);
+      window.__MDLS_TOC_REBUILD__ = () => { build(); updateActive(); };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build);
+      else build();
+    })();
+    </script>
+  ` : '';
+
   const controlsScript = `
     <script>
     (function() {
@@ -486,6 +643,7 @@ export function renderMarkdownPage(
           if (md) contentEl.innerHTML = preview.innerHTML; else location.reload();
           statusEl.textContent = 'Saved';
           closeEditor();
+          ${hasToc ? 'window.__MDLS_TOC_REBUILD__?.();' : ''}
         } catch (e) { statusEl.textContent = 'Save failed: ' + e.message; }
         finally { saveBtn.disabled = false; }
       }
@@ -520,6 +678,7 @@ export function renderMarkdownPage(
       });
       window.renderMermaid?.();
       window.highlightCode?.();
+      ${hasToc ? 'window.__MDLS_TOC_REBUILD__?.();' : ''}
     });
     </script>
   `;
@@ -530,6 +689,7 @@ export function renderMarkdownPage(
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${escapeHtml(title)}</title>
+  ${FAVICON_LINK}
   <script>window.__MDLS__ = ${mdlsData};</script>
   <link rel="stylesheet" href="${escapeAttribute(codeThemeHref(DEFAULT_CODE_THEME))}" id="hljs-theme">
   <script>
@@ -769,8 +929,13 @@ export function renderMarkdownPage(
   ${sidebarHtml}
   ${headerHtml}
   <main id="content">${content}</main>
+  ${hasToc ? `<nav id="doc-toc" aria-label="Table of contents" hidden>
+    <div class="toc-title">On this page</div>
+    <div id="doc-toc-list"></div>
+  </nav>` : ''}
   ${editorHtml}
   ${sidebarScript}
+  ${tocScript}
   ${controlsScript}
   ${editorScript}
   ${wsScript}
@@ -778,8 +943,22 @@ export function renderMarkdownPage(
 </html>`;
 }
 
+function withFavicon(html: string): string {
+  if (/<link[^>]+rel=["']?(?:shortcut\s+)?icon/i.test(html)) {
+    return html; // the page declares its own icon — leave it alone
+  }
+  if (/<head[^>]*>/i.test(html)) {
+    return html.replace(/<head[^>]*>/i, (open) => `${open}\n${FAVICON_LINK}`);
+  }
+  if (/<!doctype[^>]*>/i.test(html)) {
+    return html.replace(/<!doctype[^>]*>/i, (doctype) => `${doctype}\n${FAVICON_LINK}`);
+  }
+  return `${FAVICON_LINK}\n${html}`;
+}
+
 export function renderHtmlPage(content: string, siteTree?: TreeNode[]): string {
   const hasSidebar = siteTree !== undefined && siteTree.length > 0;
+  content = withFavicon(content);
 
   const sidebarHtml = hasSidebar ? `
     <aside id="site-menu" style="position: fixed; top: 0; left: 0; width: 260px; height: 100vh; border-right: 1px solid #d0d7de; overflow-y: auto; padding: 1rem; background: #fff; z-index: 100; box-sizing: border-box;">
@@ -1000,7 +1179,7 @@ export function renderDirectoryPage(requestPath: string, entries: fs.Dirent[]): 
 </html>`;
 }
 
-export function renderDirectoryMarkdownPage(requestPath: string, entries: fs.Dirent[], siteTree?: TreeNode[]): string {
+export function renderDirectoryMarkdownPage(requestPath: string, entries: fs.Dirent[], siteTree?: TreeNode[], toc?: TocOptions): string {
   const parentPath = path.posix.dirname(requestPath === '/' ? '' : requestPath);
   const links = [requestPath !== '/' ? `<li><a href="${escapeAttribute(parentPath || '/')}">..</a></li>` : '']
     .concat(entries.map((entry) => {
@@ -1011,7 +1190,7 @@ export function renderDirectoryMarkdownPage(requestPath: string, entries: fs.Dir
     .join('');
 
   const content = `<h1>${escapeHtml(`Index of ${requestPath}`)}</h1><ul>${links}</ul>`;
-  return renderMarkdownPage(content, `Index of ${requestPath}`, siteTree);
+  return renderMarkdownPage(content, `Index of ${requestPath}`, siteTree, false, toc);
 }
 
 function escapeHtml(value: string): string {

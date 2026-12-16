@@ -2,6 +2,12 @@
 
 All notable changes to Markdown Live Server are documented here.
 
+## Unreleased
+
+- Added a document outline (table of contents) panel to Markdown previews: headings get anchor ids, the right-hand “On this page” panel lists them with click‑to‑jump and scroll‑spy highlighting, and it rebuilds automatically on live reload and after saving in the in‑browser editor. Toggle from the header; open/closed state is remembered per browser (open by default on wide screens, overlay on narrow ones). Hidden when printing.
+- Added the Markdown Live Server brand favicon (inline SVG data URI) to preview pages and directory indexes, so browser tabs are no longer blank. Served HTML pages get it injected only when they don't declare their own icon.
+- New settings: `mdLiveServer.toc.enabled` (default `true`) and `mdLiveServer.toc.levels` (default `6`, max heading level to include).
+
 ## 0.2.3
 
 - Fixed PDF export (Print → Save as PDF) ignoring the selected theme: the preview now forces `print-color-adjust: exact` so the chosen content theme's background and code syntax-highlight colors are preserved in the PDF instead of being stripped to white.
