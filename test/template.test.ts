@@ -88,6 +88,15 @@ describe('renderMarkdownPage', () => {
     expect(html).toContain('openMermaidModal');
     expect(html).toContain('mermaid-fullscreen-btn');
   });
+
+  it('wires KaTeX math rendering into the page scripts', () => {
+    const html = renderMarkdownPage('# Hi', 'a.md');
+    expect(html).toContain('window.renderMath');
+    expect(html).toContain('katex@0.19');
+    expect(html).toContain('.md-math-block { display: block;');
+    expect(html).toContain('window.renderMath?.();');
+    expect(html).toContain('.md-math-block { break-inside: avoid;');
+  });
 });
 
 describe('renderHtmlPage', () => {

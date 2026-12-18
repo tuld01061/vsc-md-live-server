@@ -2,6 +2,10 @@
 
 All notable changes to Markdown Live Server are documented here.
 
+## Unreleased
+
+- Added LaTeX math rendering to Markdown previews: `$…$` for inline and `$$…$$` for display formulas, typeset client-side with KaTeX (loaded lazily from a CDN only when a document actually contains math). Works in the live preview, survives live reload, and renders in the in-browser editor's split preview; failed parses fall back to the raw TeX. Currency like "costs $5 and $10" is left as plain text.
+
 ## 0.2.3
 
 - Fixed PDF export (Print → Save as PDF) ignoring the selected theme: the preview now forces `print-color-adjust: exact` so the chosen content theme's background and code syntax-highlight colors are preserved in the PDF instead of being stripped to white.

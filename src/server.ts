@@ -7,6 +7,7 @@ import express from 'express';
 import MarkdownIt from 'markdown-it';
 import { WebSocketServer, WebSocket } from 'ws';
 import { renderDirectoryMarkdownPage, renderHtmlPage, renderMarkdownPage } from './template';
+import { mathPlugin } from './math';
 import { scanDirectory, TreeNode, ScanOptions } from './tree';
 
 const LOOPBACK_ADDRESSES = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
@@ -55,6 +56,7 @@ export class MarkdownLiveServer {
     this.entryPath = options.entryPath;
     this.siteMenuOptions = options.siteMenu;
     this.editorScriptPath = options.editorScriptPath ?? path.join(__dirname, 'editor.js');
+    mathPlugin(this.markdown);
   }
 
   async start(): Promise<number> {

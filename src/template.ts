@@ -64,6 +64,9 @@ export function renderMarkdownPage(
 
     #content { margin: 0 auto; padding: 2rem; max-width: 980px; }
 
+    .md-math-block { display: block; margin: 0.75rem 0; overflow-x: auto; overflow-y: hidden; }
+    .md-math-block .katex-display { margin: 0; }
+
     #site-menu { position: fixed; top: 0; left: 0; width: 260px; height: 100vh; border-right: 1px solid var(--border); background: var(--sidebar-bg); z-index: 100; box-sizing: border-box; transition: transform 0.2s; display: flex; flex-direction: column; padding: 1rem; }
     #site-menu.collapsed { transform: translateX(-260px); }
     .menu-brand { display: flex; align-items: center; gap: 0.5rem; font-weight: 600; font-size: 1rem; padding-bottom: 0.75rem; color: var(--fg); }
@@ -123,6 +126,7 @@ export function renderMarkdownPage(
       .mermaid { break-inside: avoid; page-break-inside: avoid; text-align: center; }
       .mermaid svg { max-width: 100% !important; max-height: 90vh !important; width: auto !important; height: auto !important; }
       .mermaid-fullscreen-btn { display: none !important; }
+      .md-math-block { break-inside: avoid; page-break-inside: avoid; }
     }
 
     /* Mermaid Modal Styles */
@@ -415,6 +419,7 @@ export function renderMarkdownPage(
         else preview.textContent = 'Live preview unavailable — Save to render.';
         if (window.renderMermaid) window.renderMermaid(preview);
         if (window.highlightCode) window.highlightCode(preview);
+        if (window.renderMath) window.renderMath(preview);
       }
       function scheduleRender() { clearTimeout(debounceTimer); debounceTimer = setTimeout(renderPreview, 200); }
 
@@ -520,6 +525,7 @@ export function renderMarkdownPage(
       });
       window.renderMermaid?.();
       window.highlightCode?.();
+      window.renderMath?.();
     });
     </script>
   `;
@@ -610,8 +616,41 @@ export function renderMarkdownPage(
       });
     };
 
+    let katex = null;
+    let katexLoading = null;
+    window.renderMath = async (root) => {
+      const els = (root || document).querySelectorAll('.md-math');
+      if (els.length === 0) return;
+      if (!katex) {
+        katexLoading = katexLoading || (async () => {
+          try {
+            const link = document.createElement('link');
+            link.rel = 'stylesheet';
+            link.href = 'https://cdn.jsdelivr.net/npm/katex@0.19/dist/katex.min.css';
+            link.dataset.katexCss = '1';
+            document.head.appendChild(link);
+            const mod = await import('https://cdn.jsdelivr.net/npm/katex@0.19/dist/katex.mjs');
+            katex = mod.default || mod;
+          } catch (e) { console.warn('KaTeX failed to load from CDN', e); }
+        })();
+        await katexLoading;
+        if (!katex) return;
+      }
+      els.forEach((el) => {
+        if (el.dataset.mathRendered) return;
+        try {
+          katex.render(el.textContent || '', el, {
+            displayMode: el.classList.contains('md-math-block'),
+            throwOnError: false,
+          });
+          el.dataset.mathRendered = '1';
+        } catch (e) { /* leave the raw TeX on screen */ }
+      });
+    };
+
     window.renderMermaid();
     window.highlightCode();
+    window.renderMath();
 
     window.openMermaidModal = (svgString) => {
       const modal = document.createElement('div');

@@ -24,6 +24,7 @@ Start a local server from VS Code and preview your Markdown in the browser. The 
 
 - **⚡ Live reload** — save any file and the browser updates instantly.
 - **📊 Mermaid diagrams** — fenced `mermaid` blocks render inline, and open in a **full‑page viewer** with zoom & pan.
+- **🧮 LaTeX math** — `$…$` inline and `$$…$$` display formulas typeset with KaTeX; documents without math load nothing extra.
 - **🌈 Syntax highlighting** — choose from many code themes (GitHub, Dracula, Nord, Tokyo Night, and more).
 - **🎨 7 themes × light/dark** — Aurora, Forest, Ghibli, Midnight, Modern, Ocean, Sunset.
 - **📝 In‑browser editing** — edit Markdown in a CodeMirror editor with live preview; saving writes back to disk (local only).
