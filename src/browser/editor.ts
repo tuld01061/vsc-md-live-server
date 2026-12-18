@@ -23,6 +23,7 @@ import {
 import { markdown } from '@codemirror/lang-markdown';
 import { oneDark } from '@codemirror/theme-one-dark';
 import MarkdownIt from 'markdown-it';
+import { mathPlugin } from '../math';
 
 export interface EditorHandle {
   getValue(): string;
@@ -74,6 +75,7 @@ function createEditor(parent: HTMLElement, opts: CreateOptions): EditorHandle {
 }
 
 const md = new MarkdownIt({ html: true, linkify: true, typographer: true });
+mathPlugin(md);
 
 (window as unknown as { __MDLS_EDITOR__: unknown }).__MDLS_EDITOR__ = {
   createEditor,
